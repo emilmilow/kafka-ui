@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { RouteParamsClusterTopic } from 'lib/paths';
 import { Button } from 'components/common/Button/Button';
@@ -11,6 +11,7 @@ import { useSendMessage, useTopicDetails } from 'lib/hooks/api/topics';
 import { InputLabel } from 'components/common/Input/InputLabel.styled';
 import { useSerdes } from 'lib/hooks/api/topicMessages';
 import { SerdeUsage } from 'generated-sources';
+import { MessageToReproduce } from 'components/contexts/ProduceMessageContext';
 
 import * as S from './SendMessage.styled';
 import {
@@ -30,8 +31,14 @@ interface FormType {
   keepContents: boolean;
 }
 
-const SendMessage: React.FC<{ closeSidebar: () => void }> = ({
+interface SendMessageProps {
+  closeSidebar: () => void;
+  messageToReproduce?: MessageToReproduce | null;
+}
+
+const SendMessage: React.FC<SendMessageProps> = ({
   closeSidebar,
+  messageToReproduce,
 }) => {
   const { clusterName, topicName } = useAppParams<RouteParamsClusterTopic>();
   const { data: topic } = useTopicDetails({ clusterName, topicName });
@@ -60,6 +67,38 @@ const SendMessage: React.FC<{ closeSidebar: () => void }> = ({
       keepContents: false,
     },
   });
+
+  // Set form values when reproducing a message
+  useEffect(() => {
+    if (messageToReproduce) {
+      if (messageToReproduce.key !== undefined) {
+        setValue('key', messageToReproduce.key);
+      }
+      if (messageToReproduce.content !== undefined) {
+        setValue('content', messageToReproduce.content);
+      }
+      if (messageToReproduce.partition !== undefined) {
+        setValue('partition', messageToReproduce.partition);
+      }
+      if (
+        messageToReproduce.headers &&
+        Array.isArray(messageToReproduce.headers) &&
+        messageToReproduce.headers.length > 0
+      ) {
+        // Convert headers array to object format
+        const headersObj = messageToReproduce.headers.reduce(
+          (acc, header) => {
+            if (header.key) {
+              acc[header.key] = header.value || '';
+            }
+            return acc;
+          },
+          {} as Record<string, string>
+        );
+        setValue('headers', JSON.stringify(headersObj, null, 2));
+      }
+    }
+  }, [messageToReproduce, setValue]);
 
   const submit = async ({
     keySerde,

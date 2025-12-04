@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import useDataSaver from 'lib/hooks/useDataSaver';
 import { TopicMessage } from 'generated-sources';
 import MessageToggleIcon from 'components/common/Icons/MessageToggleIcon';
@@ -9,6 +9,7 @@ import { JSONPath } from 'jsonpath-plus';
 import Ellipsis from 'components/common/Ellipsis/Ellipsis';
 import WarningRedIcon from 'components/common/Icons/WarningRedIcon';
 import Tooltip from 'components/common/Tooltip/Tooltip';
+import ProduceMessageContext from 'components/contexts/ProduceMessageContext';
 
 import MessageContent from './MessageContent/MessageContent';
 import * as S from './MessageContent/MessageContent.styled';
@@ -42,6 +43,7 @@ const Message: React.FC<Props> = ({
   contentFilters,
 }) => {
   const [isOpen, setIsOpen] = React.useState(false);
+  const { produceMessage } = useContext(ProduceMessageContext);
   const savedMessageJson = {
     Value: content,
     Offset: offset,
@@ -60,6 +62,15 @@ const Message: React.FC<Props> = ({
   const toggleIsOpen = () => setIsOpen(!isOpen);
 
   const [vEllipsisOpen, setVEllipsisOpen] = React.useState(false);
+
+  const handleProduceMessageAgain = () => {
+    produceMessage({
+      key: key || undefined,
+      content: content || undefined,
+      headers: Array.isArray(headers) ? headers : undefined,
+      partition,
+    });
+  };
 
   const getParsedJson = (jsonValue: string) => {
     try {
@@ -142,6 +153,9 @@ const Message: React.FC<Props> = ({
                 Copy to clipboard
               </DropdownItem>
               <DropdownItem onClick={saveFile}>Save as a file</DropdownItem>
+              <DropdownItem onClick={handleProduceMessageAgain}>
+                Produce message again
+              </DropdownItem>
             </Dropdown>
           )}
         </td>

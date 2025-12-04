@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useCallback, useMemo, useState } from 'react';
 import { NavLink, Route, Routes, useNavigate } from 'react-router-dom';
 import {
   clusterTopicConsumerGroupsRelativePath,
@@ -31,6 +31,9 @@ import { Action, CleanUpPolicy, ResourceType } from 'generated-sources';
 import PageLoader from 'components/common/PageLoader/PageLoader';
 import SlidingSidebar from 'components/common/SlidingSidebar';
 import useBoolean from 'lib/hooks/useBoolean';
+import ProduceMessageContext, {
+  MessageToReproduce,
+} from 'components/contexts/ProduceMessageContext';
 
 import Messages from './Messages/Messages';
 import Overview from './Overview/Overview';
@@ -47,7 +50,27 @@ const Topic: React.FC = () => {
     setFalse: closeSidebar,
     setTrue: openSidebar,
   } = useBoolean(false);
+  const [messageToReproduce, setMessageToReproduce] =
+    useState<MessageToReproduce | null>(null);
   const { clusterName, topicName } = useAppParams<RouteParamsClusterTopic>();
+
+  const handleCloseSidebar = useCallback(() => {
+    closeSidebar();
+    setMessageToReproduce(null);
+  }, [closeSidebar]);
+
+  const produceMessage = useCallback(
+    (message: MessageToReproduce) => {
+      setMessageToReproduce(message);
+      openSidebar();
+    },
+    [openSidebar]
+  );
+
+  const produceMessageContextValue = useMemo(
+    () => ({ produceMessage }),
+    [produceMessage]
+  );
 
   const navigate = useNavigate();
   const deleteTopic = useDeleteTopic(clusterName);
@@ -73,7 +96,7 @@ const Topic: React.FC = () => {
   };
   const canCleanup = data?.cleanUpPolicy === CleanUpPolicy.DELETE;
   return (
-    <>
+    <ProduceMessageContext.Provider value={produceMessageContextValue}>
       <PageHeading
         text={topicName}
         backText="Topics"
@@ -232,14 +255,17 @@ const Topic: React.FC = () => {
       </Suspense>
       <SlidingSidebar
         open={isSidebarOpen}
-        onClose={closeSidebar}
+        onClose={handleCloseSidebar}
         title="Produce Message"
       >
         <Suspense fallback={<PageLoader />}>
-          <SendMessage closeSidebar={closeSidebar} />
+          <SendMessage
+            closeSidebar={handleCloseSidebar}
+            messageToReproduce={messageToReproduce}
+          />
         </Suspense>
       </SlidingSidebar>
-    </>
+    </ProduceMessageContext.Provider>
   );
 };
 
